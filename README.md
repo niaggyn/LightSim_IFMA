@@ -151,24 +151,6 @@ pip install -r requirements.txt
 python main.py
 ```
 
-### Controles da Aplicação
-
-| Ação | Como fazer |
-|---|---|
-| Adicionar lâmpada | Botão ou tecla `A`, depois clique na sala |
-| Mover lâmpada | Clicar e arrastar |
-| Remover lâmpada | Selecionar + `Del`, ou botão direito sobre ela |
-| Mudar intensidade | Botões `−` / `+` ou roda do mouse (lâmpada selecionada) |
-| Desenhar obstáculo | Botão ou tecla `O`, depois arrastar na sala |
-| Remover obstáculo | Botão direito sobre ele |
-| Trocar resolução da malha | Tecla `G` (baixa `80×50`, média `160×100`, alta `320×200`) |
-| Pausar / retomar | `Espaço` |
-| Limpar / reiniciar | `C` / `R` |
-| Salvar cenário | `F1`, `F2`, `F3` |
-| Carregar cenário | `1`, `2`, `3` |
-| Exportar PNG + CSV | `E` (arquivos salvos em `exports/`) |
-
-O painel inferior exibe em tempo real: número de lâmpadas, pontos da malha, tempo de cálculo, tempo de conversão em cor, tempo de desenho e FPS.
 
 ### Testes e Medições
 

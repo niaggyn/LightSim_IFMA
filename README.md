@@ -151,18 +151,3 @@ pip install -r requirements.txt
 python main.py
 ```
 
-
-### Testes e Medições
-
-```bash
-# Executar a suíte de testes unitários (sem abrir janela gráfica)
-python -m unittest discover -s tests -t .
-
-# Executar benchmark e atualizar docs/results.csv e docs/ambiente.txt
-python scripts/benchmark.py
-
-# Regerar figuras do artigo e slides em docs/images/ (requer matplotlib)
-python scripts/make_figures.py
-```
-
-> **Observação:** Os tempos registrados em `docs/results.csv` dependem do hardware utilizado (especificado em `docs/ambiente.txt`). Execute `scripts/benchmark.py` na máquina de apresentação caso queira atualizar os dados locais.

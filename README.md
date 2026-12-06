@@ -9,16 +9,6 @@ Projetar e compreender como fontes de luz e obstáculos influenciam a distribui�
 
 > **Nota de escopo:** O modelo adotado é didático e gera valores **relativos** (faixa `0–150`). Ele não substitui medições fotométricas reais em lux nem simula reflexão, absorção de materiais ou temperatura de cor.
 
-### Modelo Matemático
-Para uma lâmpada posicionada em $(x_l, y_l)$ com intensidade $P$, a contribuição no ponto $(x, y)$ da malha é dada por:
-
-```text
-I(x, y) = P / (1 + k · d²),    d² = (x − xl)² + (y − yl)²
-```
-
-- **Fator de atenuação:** `k = 1,0 m⁻²` (padrão).
-- **Sobreposição e teto:** as contribuições de todas as lâmpadas são somadas e o resultado final é limitado ao intervalo `[0, 150]` para mapeamento de cor.
-- **Atenuação por obstáculos:** obstáculos retangulares permitem a passagem de `15%` da luz (`BLOCK_FACTOR = 0.15`) quando o segmento lâmpada → ponto os atravessa (teste de interseção segmento–retângulo vetorizado pelo método de Liang-Barsky).
 
 ### Limitações Conhecidas
 - Simulação restrita a uma planta baixa 2D simplificada.
@@ -71,6 +61,8 @@ A aplicação foi estruturada com **separação entre o núcleo de cálculo/esta
 | Variáveis de Ambiente | `[A definir]` | Sem variáveis `.env` obrigatórias nesta etapa |
 
 ### Estrutura Inicial de Diretórios
+
+O LightSim está no início do desenvolvimento. A estrutura abaixo representa a organização atual e serve apenas como referência inicial; ela ainda pode mudar conforme novas necessidades forem identificadas e o projeto evoluir. Portanto, não deve ser considerada definitiva.
 
 ```text
 lightsim/

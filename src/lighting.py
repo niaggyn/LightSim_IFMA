@@ -16,6 +16,7 @@ from .light_source import LightSource
 
 K_DEFAULT = 1.0        # 1/m^2
 I_MAX_DEFAULT = 150.0  # teto da escala de cores (unidades relativas)
+BLOCK_FACTOR = 0.15    # fração da luz que atravessa um obstáculo
 
 
 def attenuation(d2, intensity: float, k: float = K_DEFAULT):
@@ -33,3 +34,25 @@ def single_source_map(xs: np.ndarray, ys: np.ndarray, lamp: LightSource,
     dy2 = (ys - lamp.y) ** 2
     d2 = dy2[:, None] + dx2[None, :]
     return attenuation(d2, lamp.intensity, k)
+
+
+def total_map(xs: np.ndarray, ys: np.ndarray, lamps: Iterable[LightSource],
+              k: float = K_DEFAULT, i_max: float | None = I_MAX_DEFAULT,
+              obstacles: Sequence[tuple] = ()) -> np.ndarray:
+    """Soma das lâmpadas. Sem lâmpadas devolve zeros; i_max=None não limita."""
+    rows, cols = len(ys), len(xs)
+    total = np.zeros((rows, cols), dtype=float)
+    px = py = None
+    for lamp in lamps:
+        contrib = single_source_map(xs, ys, lamp, k)
+        for rect in obstacles:
+            if point_in_rect(lamp.x, lamp.y, rect):
+                continue  # lâmpada dentro do móvel: não se bloqueia sozinha
+            if px is None:
+                px, py = np.broadcast_arrays(xs[None, :], ys[:, None])
+            blocked = segments_hit_rect(lamp.x, lamp.y, px, py, rect)
+            contrib = np.where(blocked, contrib * BLOCK_FACTOR, contrib)
+        total += contrib
+    if i_max is not None:
+        np.clip(total, 0.0, i_max, out=total)
+    return total

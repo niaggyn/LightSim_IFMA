@@ -56,3 +56,23 @@ def total_map(xs: np.ndarray, ys: np.ndarray, lamps: Iterable[LightSource],
     if i_max is not None:
         np.clip(total, 0.0, i_max, out=total)
     return total
+
+
+def total_map_python(xs, ys, lamps, k: float = K_DEFAULT,
+                     i_max: float | None = I_MAX_DEFAULT):
+    """Versão com laços puros, só para testes e benchmark. Devolve lista de listas."""
+    lamps = list(lamps)
+    out = []
+    for y in ys:
+        row = []
+        for x in xs:
+            s = 0.0
+            for lamp in lamps:
+                dx = x - lamp.x
+                dy = y - lamp.y
+                s += lamp.intensity / (1.0 + k * (dx * dx + dy * dy))
+            if i_max is not None:
+                s = min(max(s, 0.0), i_max)
+            row.append(s)
+        out.append(row)
+    return out

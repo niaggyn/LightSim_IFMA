@@ -41,9 +41,45 @@ class App:
         self.t_calc = self.t_color = self.t_draw = 0.0
         self.message = ""
         self.message_until = 0.0
+        self.buttons = self._make_buttons()
+
+    # ---- botões ---------------------------------------------------------
+    def _make_buttons(self):
+        x, w, h = 850, 230, 30
+        specs = [
+            ("Adicionar lâmpada (A)", self.start_add),
+            ("Remover selecionada (Del)", self.remove_selected),
+            ("Intensidade  −", lambda: self.change_intensity(-10)),
+            ("Intensidade  +", lambda: self.change_intensity(+10)),
+            ("Obstáculo (O)", self.start_obstacle),
+            ("Malha: trocar (G)", self.cycle_grid),
+            ("Pausar / retomar (Espaço)", self.toggle_pause),
+            ("Limpar (C)", self.clear),
+            ("Reiniciar (R)", self.reset),
+            ("Exportar PNG + CSV (E)", self.export),
+        ]
+        out = []
+        for i, (label, fn) in enumerate(specs):
+            out.append(drawing.Button((x, 20 + i * (h + 6), w, h), label, fn))
+        return out
 
     def say(self, text, secs=2.5):
         self.message, self.message_until = text, time.time() + secs
+
+    def start_add(self):
+        self.mode = "add"
+        self.say("Clique na sala para posicionar a lâmpada")
+
+    def remove_selected(self):
+        if self.selected is not None and self.scene.remove_lamp(self.selected):
+            self.selected = None
+            self.dirty = True
+
+    def change_intensity(self, delta):
+        lamp = self.scene.get(self.selected)
+        if lamp is not None:
+            self.scene.set_intensity(lamp.id, lamp.intensity + delta)
+            self.dirty = True
 
     def to_m(self, pos):
         return (pos[0] - ROOM.x) / self.ppm, (pos[1] - ROOM.y) / self.ppm
@@ -51,7 +87,63 @@ class App:
     def handle(self, ev):
         if ev.type == pygame.QUIT:
             return False
+        if ev.type == pygame.KEYDOWN:
+            self.on_key(ev)
+        elif ev.type == pygame.MOUSEBUTTONDOWN:
+            self.on_down(ev)
+        elif ev.type == pygame.MOUSEMOTION:
+            self.on_motion(ev)
+        elif ev.type == pygame.MOUSEBUTTONUP and ev.button == 1:
+            self.on_up(ev)
+        elif ev.type == pygame.MOUSEWHEEL:
+            self.change_intensity(5 * ev.y)
         return True
+
+    def on_key(self, ev):
+        k = ev.key
+        if k in (pygame.K_DELETE, pygame.K_BACKSPACE):
+            self.remove_selected()
+        elif k == pygame.K_a:
+            self.start_add()
+        elif k == pygame.K_ESCAPE:
+            self.mode = None
+            self.obs_start = None
+
+    def on_down(self, ev):
+        if ev.button == 1:
+            for b in self.buttons:
+                if b.hit(ev.pos):
+                    b.action()
+                    return
+            if not ROOM.collidepoint(ev.pos):
+                return
+            mx, my = self.to_m(ev.pos)
+            if ev.button == 1:
+                if self.mode == "add":
+                    self.selected = self.scene.add_lamp(mx, my).id
+                    self.mode = None
+                self.dirty = True
+            else:
+                lamp = self.scene.lamp_at(mx, my, PICK_RADIUS_M)
+                self.selected = lamp.id if lamp else None
+                self.dragging = lamp is not None
+        elif ev.button == 3:
+            lamp = self.scene.lamp_at(mx, my, PICK_RADIUS_M)
+            if lamp:
+                self.scene.remove_lamp(lamp.id)
+                if self.selected == lamp.id:
+                    self.selected = None
+                self.dirty = True
+
+    def on_motion(self, ev):
+        mx, my = self.to_m(ev.pos)
+        if self.dragging and self.selected is not None:
+            self.scene.move_lamp(self.selected, mx, my)
+            self.dirty = True
+
+    def on_up(self, ev):
+        self.dragging = False
+
 
     def draw(self):
         t0 = time.perf_counter()
@@ -61,6 +153,16 @@ class App:
         preview = None
         drawing.draw_room(self.screen, ROOM, self.heat, self.scene,
                           self.selected, self.ppm, preview)
+
+        for b in self.buttons:
+            b.active = ((b.label.startswith("Adicionar") and self.mode == "add")
+                        or (b.label.startswith("Obstáculo") and self.mode == "obstacle")
+                        or (b.label.startswith("Pausar") and self.paused))
+            b.draw(self.screen, self.font)
+        if time.time() < self.message_until:
+            drawing.draw_text_lines(self.screen, [self.message], 500, 535,
+                                    self.font, drawing.GREEN)
+
         pygame.display.flip()
         self.t_draw = (time.perf_counter() - t0) * 1000
 

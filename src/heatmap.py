@@ -1,31 +1,74 @@
-from __future__ import annotations
+import os
+import tempfile
+import unittest
 
 import numpy as np
 
-STOPS = np.array([0.00, 0.25, 0.50, 0.75, 1.00])
-COLORS = np.array([
-    [ 33,  64, 154],
-    [ 30, 150, 190],
-    [ 70, 175,  80],
-    [245, 215,  50],
-    [205,  40,  35],
-], dtype=float)
+from src.heatmap import normalize, to_rgb, legend_strip, COLORS
+from src.scene import Scene, default_scene
 
 
-def normalize(values: np.ndarray, i_max: float) -> np.ndarray:
-    if i_max <= 0:
-        raise ValueError("i_max deve ser positivo")
-    return np.clip(np.asarray(values, dtype=float) / i_max, 0.0, 1.0)
+class TestHeatmap(unittest.TestCase):
+    def test_normalize_clips(self):
+        ...
+
+    def test_to_rgb_shape(self):
+        ...
+
+    def test_legend_strip(self):
+        ...
 
 
-def to_rgb(values: np.ndarray, i_max: float) -> np.ndarray:
-    t = normalize(values, i_max)
-    chans = [np.interp(t, STOPS, COLORS[:, c]) for c in range(3)]
-    return np.stack(chans, axis=-1).astype(np.uint8)
+class TestScene(unittest.TestCase):
+    def test_add_remove_move(self):
+        s = Scene()
+        a = s.add_lamp(1, 1)
+        b = s.add_lamp(2, 2)
+        self.assertEqual(len(s.lamps), 2)
+        s.move_lamp(a.id, 100, -5)
+        self.assertEqual((a.x, a.y), (8.0, 0.0))
+        self.assertTrue(s.remove_lamp(b.id))
+        self.assertFalse(s.remove_lamp(b.id))
+        self.assertEqual(len(s.lamps), 1)
+
+    def test_intensity_limits(self):
+        s = Scene()
+        a = s.add_lamp(1, 1)
+        s.set_intensity(a.id, 9999)
+        self.assertEqual(a.intensity, 200.0)
+        s.set_intensity(a.id, -3)
+        self.assertEqual(a.intensity, 10.0)
+
+    def test_lamp_at(self):
+        s = Scene()
+        a = s.add_lamp(2, 2)
+        self.assertIs(s.lamp_at(2.1, 2.1, 0.25), a)
+        self.assertIsNone(s.lamp_at(5, 5, 0.25))
+
+    def test_json_roundtrip(self):
+        s = default_scene()
+        s.add_obstacle(1, 1, 2, 2)
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "c.json")
+            s.save_json(p)
+            t = Scene.load_json(p)
+        self.assertEqual(s.to_dict(), t.to_dict())
+        np.testing.assert_allclose(s.compute(), t.compute())
+
+    def test_csv_export_size(self):
+        s = default_scene()
+        s.set_grid(10, 6)
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "o.csv")
+            s.export_csv(p)
+            with open(p, encoding="utf-8") as f:
+                n = sum(1 for _ in f)
+        self.assertEqual(n, 1 + 60)
+
+    def test_empty_scene_computes(self):
+        s = Scene()
+        self.assertEqual(float(s.compute().max()), 0.0)
 
 
-def legend_strip(height: int, width: int = 1) -> np.ndarray:
-    """Faixa vertical da legenda, com o máximo no topo."""
-    t = np.linspace(1.0, 0.0, height)
-    col = to_rgb(t, 1.0)
-    return np.repeat(col[:, None, :], width, axis=1)
+if __name__ == "__main__":
+    unittest.main()

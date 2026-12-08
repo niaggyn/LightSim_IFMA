@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+exports/
+.venv/
+.idea/
+.vscode/
+#visual studio
+.vs/

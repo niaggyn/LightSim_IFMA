@@ -4,3 +4,5 @@ exports/
 .venv/
 .idea/
 .vscode/
+#visual studio
+.vs/

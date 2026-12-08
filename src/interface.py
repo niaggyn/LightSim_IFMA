@@ -57,12 +57,14 @@ class App:
             ("Pausar / retomar (Espaço)", self.toggle_pause),
             ("Limpar (C)", self.clear),
             ("Reiniciar (R)", self.reset),
+            ("Exportar PNG + CSV (E)", self.export),
         ]
         out = []
         for i, (label, fn) in enumerate(specs):
             out.append(drawing.Button((x, 20 + i * (h + 6), w, h), label, fn))
         return out
 
+    # ---- ações ----------------------------------------------------------
     def say(self, text, secs=2.5):
         self.message, self.message_until = text, time.time() + secs
 
@@ -123,9 +125,20 @@ class App:
         else:
             self.say(f"Cenário {n} está vazio")
 
+    def export(self):
+        os.makedirs("exports", exist_ok=True)
+        stamp = time.strftime("%Y%m%d_%H%M%S")
+        base = os.path.join("exports", f"lightsim_{stamp}")
+        if self.heat is not None:
+            pygame.image.save(self.heat, base + ".png")
+        self.scene.export_csv(base + ".csv")
+        self.say("Exportado em exports/")
+
+    # ---- conversão de coordenadas ---------------------------------------
     def to_m(self, pos):
         return (pos[0] - ROOM.x) / self.ppm, (pos[1] - ROOM.y) / self.ppm
 
+    # ---- eventos --------------------------------------------------------
     def handle(self, ev):
         if ev.type == pygame.QUIT:
             return False
@@ -157,6 +170,8 @@ class App:
             self.reset()
         elif k == pygame.K_g:
             self.cycle_grid()
+        elif k == pygame.K_e:
+            self.export()
         elif k == pygame.K_ESCAPE:
             self.mode = None
             self.obs_start = None
@@ -171,13 +186,13 @@ class App:
                 if b.hit(ev.pos):
                     b.action()
                     return
-            if not ROOM.collidepoint(ev.pos):
-                return
-            mx, my = self.to_m(ev.pos)
-            if ev.button == 1:
-                if self.mode == "add":
-                    self.selected = self.scene.add_lamp(mx, my).id
-                    self.mode = None
+        if not ROOM.collidepoint(ev.pos):
+            return
+        mx, my = self.to_m(ev.pos)
+        if ev.button == 1:
+            if self.mode == "add":
+                self.selected = self.scene.add_lamp(mx, my).id
+                self.mode = None
                 self.dirty = True
             elif self.mode == "obstacle":
                 self.obs_start = (mx, my)
@@ -217,6 +232,19 @@ class App:
             self.mode = None
             self.dirty = True
 
+    # ---- atualização e desenho -----------------------------------------
+    def update(self):
+        if not (self.dirty and not self.paused):
+            return
+        t0 = time.perf_counter()
+        values = self.scene.compute()
+        t1 = time.perf_counter()
+        self.heat = drawing.heat_surface(values, self.scene.i_max, ROOM.size)
+        t2 = time.perf_counter()
+        self.t_calc = (t1 - t0) * 1000
+        self.t_color = (t2 - t1) * 1000
+        self.dirty = False
+
     def draw(self):
         t0 = time.perf_counter()
         self.screen.fill(drawing.BG)
@@ -224,12 +252,17 @@ class App:
             self.heat = pygame.Surface(ROOM.size)
         preview = None
         if self.obs_start is not None and self.obs_now is not None:
-            a = (ROOM.x + self.obs_start[0] * self.ppm,
-                 ROOM.y + self.obs_start[1] * self.ppm)
-            b = (ROOM.x + self.obs_now[0] * self.ppm,
-                 ROOM.y + self.obs_now[1] * self.ppm)
-            preview = pygame.Rect(min(a[0], b[0]), min(a[1], b[1]),
-                                  abs(a[0] - b[0]), abs(a[1] - b[1]))
+            a = (
+                ROOM.x + self.obs_start[0] * self.ppm,
+                ROOM.y + self.obs_start[1] * self.ppm,
+            )
+            b = (
+                ROOM.x + self.obs_now[0] * self.ppm,
+                ROOM.y + self.obs_now[1] * self.ppm,
+            )
+            preview = pygame.Rect(
+                min(a[0], b[0]), min(a[1], b[1]), abs(a[0] - b[0]), abs(a[1] - b[1])
+            )
         drawing.draw_room(
             self.screen, ROOM, self.heat, self.scene, self.selected, self.ppm, preview
         )
@@ -240,7 +273,9 @@ class App:
                 or (b.label.startswith("Pausar") and self.paused)
             )
             b.draw(self.screen, self.font)
-
+        # legenda sob a sala
+        drawing.draw_legend(self.screen, 870, 400, 150, self.scene.i_max, self.small)
+        # painel de status
         name = GRID_PRESETS[self.grid_idx][0]
         sel = self.scene.get(self.selected)
         lines = [
@@ -248,16 +283,17 @@ class App:
             f"Malha {name}: {self.scene.cols}x{self.scene.rows} = {self.scene.points} pontos",
             f"Cálculo: {self.t_calc:.2f} ms   Cor: {self.t_color:.2f} ms",
             f"Desenho: {self.t_draw:.2f} ms   FPS: {self.clock.get_fps():.0f}",
-            ("Selecionada: " + (f"#{sel.id}  I = {sel.intensity:.0f}" if sel else "nenhuma")),
+            (
+                "Selecionada: "
+                + (f"#{sel.id}  I = {sel.intensity:.0f}" if sel else "nenhuma")
+            ),
             ("ATUALIZAÇÃO PAUSADA" if self.paused else "Atualização ativa"),
         ]
         drawing.draw_text_lines(self.screen, lines, 20, 535, self.small)
-        
         if time.time() < self.message_until:
             drawing.draw_text_lines(
                 self.screen, [self.message], 500, 535, self.font, drawing.GREEN
             )
-
         pygame.display.flip()
         self.t_draw = (time.perf_counter() - t0) * 1000
 
@@ -266,6 +302,7 @@ class App:
         while running:
             for ev in pygame.event.get():
                 running = self.handle(ev) and running
+            self.update()
             self.draw()
             self.clock.tick(60)
         pygame.quit()

@@ -99,6 +99,44 @@ class Scene:
         self.lamps.clear()
         self.obstacles.clear()
 
+    def to_dict(self) -> dict:
+        return {
+            "width_m": self.width_m, "height_m": self.height_m,
+            "cols": self.cols, "rows": self.rows, "k": self.k,
+            "i_max": self.i_max,
+            "lamps": [l.to_dict() for l in self.lamps],
+            "obstacles": [list(o) for o in self.obstacles],
+        }
+
+    @staticmethod
+    def from_dict(d: dict) -> "Scene":
+        s = Scene(d["width_m"], d["height_m"], d["cols"], d["rows"],
+                  d["k"], d["i_max"])
+        s.lamps = [LightSource.from_dict(x) for x in d.get("lamps", [])]
+        s.obstacles = [tuple(o) for o in d.get("obstacles", [])]
+        s._next_id = max([l.id for l in s.lamps], default=0) + 1
+        return s
+
+    def save_json(self, path: str) -> None:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(self.to_dict(), f, indent=2, ensure_ascii=False)
+
+    @staticmethod
+    def load_json(path: str) -> "Scene":
+        with open(path, encoding="utf-8") as f:
+            return Scene.from_dict(json.load(f))
+
+    def export_csv(self, path: str, values: np.ndarray | None = None) -> None:
+        if values is None:
+            values = self.compute()
+        xs, ys = self.axes()
+        with open(path, "w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["x_m", "y_m", "intensidade_relativa"])
+            for j, y in enumerate(ys):
+                for i, x in enumerate(xs):
+                    w.writerow([f"{x:.4f}", f"{y:.4f}", f"{values[j, i]:.4f}"])
+
 
 def default_scene() -> Scene:
     """Cenário inicial: sala 8 x 5 m com duas lâmpadas."""

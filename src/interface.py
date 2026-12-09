@@ -1,5 +1,4 @@
 """Eventos, botões e painel de métricas."""
-
 from __future__ import annotations
 
 import os
@@ -30,7 +29,7 @@ class App:
         self.ppm = ROOM.w / self.scene.width_m
         self.selected = None
         self.dragging = False
-        self.mode = None  # None | "add" | "obstacle"
+        self.mode = None              # None | "add" | "obstacle"
         self.obs_start = None
         self.obs_now = None
         self.paused = False
@@ -44,7 +43,6 @@ class App:
         self.message_until = 0.0
         self.buttons = self._make_buttons()
 
-    # ---- botões ---------------------------------------------------------
     def _make_buttons(self):
         x, w, h = 850, 230, 30
         specs = [
@@ -64,7 +62,6 @@ class App:
             out.append(drawing.Button((x, 20 + i * (h + 6), w, h), label, fn))
         return out
 
-    # ---- ações ----------------------------------------------------------
     def say(self, text, secs=2.5):
         self.message, self.message_until = text, time.time() + secs
 
@@ -134,11 +131,9 @@ class App:
         self.scene.export_csv(base + ".csv")
         self.say("Exportado em exports/")
 
-    # ---- conversão de coordenadas ---------------------------------------
     def to_m(self, pos):
         return (pos[0] - ROOM.x) / self.ppm, (pos[1] - ROOM.y) / self.ppm
 
-    # ---- eventos --------------------------------------------------------
     def handle(self, ev):
         if ev.type == pygame.QUIT:
             return False
@@ -232,7 +227,6 @@ class App:
             self.mode = None
             self.dirty = True
 
-    # ---- atualização e desenho -----------------------------------------
     def update(self):
         if not (self.dirty and not self.paused):
             return
@@ -252,30 +246,20 @@ class App:
             self.heat = pygame.Surface(ROOM.size)
         preview = None
         if self.obs_start is not None and self.obs_now is not None:
-            a = (
-                ROOM.x + self.obs_start[0] * self.ppm,
-                ROOM.y + self.obs_start[1] * self.ppm,
-            )
-            b = (
-                ROOM.x + self.obs_now[0] * self.ppm,
-                ROOM.y + self.obs_now[1] * self.ppm,
-            )
-            preview = pygame.Rect(
-                min(a[0], b[0]), min(a[1], b[1]), abs(a[0] - b[0]), abs(a[1] - b[1])
-            )
-        drawing.draw_room(
-            self.screen, ROOM, self.heat, self.scene, self.selected, self.ppm, preview
-        )
+            a = (ROOM.x + self.obs_start[0] * self.ppm,
+                 ROOM.y + self.obs_start[1] * self.ppm)
+            b = (ROOM.x + self.obs_now[0] * self.ppm,
+                 ROOM.y + self.obs_now[1] * self.ppm)
+            preview = pygame.Rect(min(a[0], b[0]), min(a[1], b[1]),
+                                  abs(a[0] - b[0]), abs(a[1] - b[1]))
+        drawing.draw_room(self.screen, ROOM, self.heat, self.scene,
+                          self.selected, self.ppm, preview)
         for b in self.buttons:
-            b.active = (
-                (b.label.startswith("Adicionar") and self.mode == "add")
-                or (b.label.startswith("Obstáculo") and self.mode == "obstacle")
-                or (b.label.startswith("Pausar") and self.paused)
-            )
+            b.active = ((b.label.startswith("Adicionar") and self.mode == "add")
+                        or (b.label.startswith("Obstáculo") and self.mode == "obstacle")
+                        or (b.label.startswith("Pausar") and self.paused))
             b.draw(self.screen, self.font)
-        # legenda sob a sala
         drawing.draw_legend(self.screen, 870, 400, 150, self.scene.i_max, self.small)
-        # painel de status
         name = GRID_PRESETS[self.grid_idx][0]
         sel = self.scene.get(self.selected)
         lines = [
@@ -283,17 +267,13 @@ class App:
             f"Malha {name}: {self.scene.cols}x{self.scene.rows} = {self.scene.points} pontos",
             f"Cálculo: {self.t_calc:.2f} ms   Cor: {self.t_color:.2f} ms",
             f"Desenho: {self.t_draw:.2f} ms   FPS: {self.clock.get_fps():.0f}",
-            (
-                "Selecionada: "
-                + (f"#{sel.id}  I = {sel.intensity:.0f}" if sel else "nenhuma")
-            ),
+            ("Selecionada: " + (f"#{sel.id}  I = {sel.intensity:.0f}" if sel else "nenhuma")),
             ("ATUALIZAÇÃO PAUSADA" if self.paused else "Atualização ativa"),
         ]
         drawing.draw_text_lines(self.screen, lines, 20, 535, self.small)
         if time.time() < self.message_until:
-            drawing.draw_text_lines(
-                self.screen, [self.message], 500, 535, self.font, drawing.GREEN
-            )
+            drawing.draw_text_lines(self.screen, [self.message], 500, 535,
+                                    self.font, drawing.GREEN)
         pygame.display.flip()
         self.t_draw = (time.perf_counter() - t0) * 1000
 

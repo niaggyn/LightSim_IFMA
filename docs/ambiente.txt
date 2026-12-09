@@ -1,0 +1,7 @@
+````text
+Sistema: Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39
+Processador: x86_64
+Núcleos visíveis: 1
+Python: 3.12.3
+NumPy: 2.5.4
+````

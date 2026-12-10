@@ -1,35 +1,26 @@
-"""Geometria básica: malha de amostragem, distância e testes de interseção.
-
-Nenhuma função aqui depende do Pygame, para que o cálculo possa ser testado
-sem abrir janela.
-"""
+"""Malha de amostragem, distância e interseção segmento-retângulo."""
 from __future__ import annotations
 
 import numpy as np
 
 
 def make_axes(width_m: float, height_m: float, cols: int, rows: int):
-    """Coordenadas (em metros) dos centros das células da malha.
-
-    Retorna dois vetores 1D: xs (cols) e ys (rows). Usar o centro da célula
-    evita que os pontos fiquem exatamente sobre a parede.
-    """
+    """Centros das células da malha, em metros: (xs, ys)."""
     if cols < 1 or rows < 1:
         raise ValueError("a malha precisa de pelo menos 1 coluna e 1 linha")
+    # centro da célula, para nenhum ponto cair em cima da parede
     xs = (np.arange(cols) + 0.5) * (width_m / cols)
     ys = (np.arange(rows) + 0.5) * (height_m / rows)
     return xs, ys
 
 
 def dist_sq(x: float, y: float, xl: float, yl: float) -> float:
-    """Distância ao quadrado entre dois pontos."""
     dx = x - xl
     dy = y - yl
     return dx * dx + dy * dy
 
 
 def clamp_point(x: float, y: float, width_m: float, height_m: float):
-    """Mantém um ponto dentro dos limites da sala (inclusive nas bordas)."""
     return min(max(x, 0.0), width_m), min(max(y, 0.0), height_m)
 
 
@@ -40,11 +31,8 @@ def point_in_rect(x: float, y: float, rect) -> bool:
 
 
 def segments_hit_rect(xl: float, yl: float, px: np.ndarray, py: np.ndarray, rect):
-    """Para cada ponto (px, py) da malha, diz se o segmento lâmpada->ponto
-    cruza o retângulo. Método das "slabs" (Liang-Barsky), vetorizado.
-
-    px e py devem ter o mesmo shape (usar np.broadcast_arrays antes).
-    """
+    """True onde o segmento lâmpada->ponto cruza o retângulo (slabs,
+    Liang-Barsky vetorizado). px e py precisam ter o mesmo shape."""
     rx, ry, rw, rh = rect
     dx = px - xl
     dy = py - yl

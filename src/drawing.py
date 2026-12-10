@@ -1,3 +1,4 @@
+"""Desenho da sala, do mapa de calor, da legenda e do painel (Pygame)."""
 from __future__ import annotations
 
 import numpy as np
@@ -17,6 +18,7 @@ def heat_surface(values: np.ndarray, i_max: float, size: tuple) -> pygame.Surfac
     rgb = to_rgb(values, i_max)
     surf = pygame.surfarray.make_surface(rgb.swapaxes(0, 1))
     return pygame.transform.scale(surf, size)
+
 
 def draw_room(screen, rect, heat, scene, selected_id, ppm, preview=None):
     screen.blit(heat, rect.topleft)

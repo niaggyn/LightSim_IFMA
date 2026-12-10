@@ -13,7 +13,7 @@ Python 3.10 ou superior.
 
 ```bash
 git clone https://github.com/niaggyn/LightSim_IFMA
-cd lightsim
+cd LightSim_IFMA
 python -m venv .venv
 # Windows: .venv\Scripts\activate      Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
